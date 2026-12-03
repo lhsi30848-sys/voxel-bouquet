@@ -643,7 +643,85 @@ function frame(now) {
   canvas.style.cursor = idle && !st.panelOpen && !pointers.size ? "none" : "";
   requestAnimationFrame(frame);
 }
+// ------------------------------------------------------------------ share bouquet
 
+{
+
+  const params = new URLSearchParams(location.search);
+
+  try {
+
+    const saved = params.get("bouquet");
+
+    if (saved) {
+
+      const design = JSON.parse(saved);
+
+      if (Array.isArray(design.kinds) && design.colors && typeof design.intensity === "number") {
+
+        st.design = G.copyDesign(design);
+
+      }
+
+    }
+
+  } catch (e) {
+
+    console.error("Could not load shared bouquet", e);
+
+  }
+
+  const message = params.get("message");
+
+  if (message) st.committedText = G.cleanName(message) || G.TAG_DEFAULT_TEXT;
+
+  const shareButton = document.createElement("button");
+
+  shareButton.textContent = "Share bouquet";
+
+  shareButton.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:10000;padding:12px 18px;border:2px solid #fff;border-radius:10px;background:#e9b7c5;color:#492d39;font-weight:bold;font-size:15px;";
+
+  document.body.append(shareButton);
+
+  shareButton.addEventListener("click", async () => {
+
+    const url = new URL(location.href);
+
+    url.searchParams.set("bouquet", JSON.stringify(st.design));
+
+    if (st.committedText !== G.TAG_DEFAULT_TEXT) {
+
+      url.searchParams.set("message", st.committedText);
+
+    }
+
+    try {
+
+      await navigator.share({ title: "My voxel bouquet", url: url.href });
+
+    } catch (e) {
+
+      if (e.name !== "AbortError") {
+
+        try {
+
+          await navigator.clipboard.writeText(url.href);
+
+          toast("Link copied!");
+
+        } catch {
+
+          prompt("Copy your bouquet link:", url.href);
+
+        }
+
+      }
+
+    }
+
+  });
+
+}
 // ------------------------------------------------------------------ start
 (async function start() {
   makeBar();
